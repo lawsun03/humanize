@@ -138,6 +138,31 @@ def test_naturaldelta(test_input: float | dt.timedelta, expected: str) -> None:
         assert humanize.naturaldelta(-test_input) == expected
 
 
+@pytest.mark.parametrize(
+    "test_input, expected",
+    [
+        (float("inf"), "inf"),
+        (float("-inf"), "-inf"),
+        (float("nan"), "nan"),
+    ],
+)
+def test_naturaldelta_non_finite_returned_unchanged(
+    test_input: float, expected: str
+) -> None:
+    # A non-finite value cannot be converted to a timedelta; per the docstring
+    # it is returned unchanged. Regression test for #333: inf/-inf raised an
+    # uncaught OverflowError instead of returning unchanged like nan.
+    assert humanize.naturaldelta(test_input) == expected
+
+
+def test_naturaldelta_finite_overflow_still_raises() -> None:
+    # A finite value too large for datetime.timedelta must still raise
+    # OverflowError (the documented "Raises" behaviour) — the #333 fix must not
+    # swallow it by widening the except clause to all OverflowErrors.
+    with pytest.raises(OverflowError):
+        humanize.naturaldelta(1e20)
+
+
 @freeze_time(FROZEN_DATE)
 @pytest.mark.parametrize(
     "test_input, expected",

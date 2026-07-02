@@ -153,6 +153,13 @@ def naturaldelta(
             delta = dt.timedelta(seconds=value)
         except (ValueError, TypeError):
             return str(value)
+        except OverflowError:
+            # int(float("inf")) overflows; per the docstring, inf/-inf are
+            # returned unchanged, like nan. A finite value too large for
+            # timedelta must still raise (see "Raises: OverflowError" above).
+            if value in (float("inf"), float("-inf")):
+                return str(value)
+            raise
 
     use_months = months
 
